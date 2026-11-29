@@ -7,21 +7,19 @@ const socket = io();
     return String(value ?? '').replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
   }
 
-  // Tọa độ (%) trên sân ngang cho 5 vị trí: GK, LB, RB, LW, RW
-  const POS_COORDS = [
-    { left: '11%', top: '50%' }, // 1. Thủ môn (GK)
-    { left: '34%', top: '28%' }, // 2. Hậu vệ trái / cánh sau trái
-    { left: '34%', top: '72%' }, // 3. Hậu vệ phải / cánh sau phải
-    { left: '68%', top: '30%' }, // 4. Tiền đạo / cánh trên trái
-    { left: '68%', top: '70%' }  // 5. Tiền đạo / cánh trên phải
-  ];
+  const FORMATION_COORDS = {
+    '2-2': [{ left: '11%', top: '50%' }, { left: '34%', top: '28%' }, { left: '34%', top: '72%' }, { left: '68%', top: '30%' }, { left: '68%', top: '70%' }],
+    '1-2-1': [{ left: '11%', top: '50%' }, { left: '32%', top: '50%' }, { left: '58%', top: '28%' }, { left: '58%', top: '72%' }, { left: '82%', top: '50%' }],
+    '3-1': [{ left: '11%', top: '50%' }, { left: '34%', top: '20%' }, { left: '34%', top: '50%' }, { left: '34%', top: '80%' }, { left: '72%', top: '50%' }]
+  };
 
-  function renderPitch5(starters, kitColor) {
+  function renderPitch5(starters, kitColor, formation = '2-2') {
     const pitch = document.getElementById('pitch5');
     pitch.querySelectorAll('.player-node').forEach(el => el.remove());
+    const positions = FORMATION_COORDS[formation] || FORMATION_COORDS['2-2'];
 
     starters.slice(0, 5).forEach((p, idx) => {
-      const coord = POS_COORDS[idx];
+      const coord = positions[idx];
       const node = document.createElement('div');
       node.className = 'player-node';
       node.style.left = coord.left;
@@ -128,7 +126,7 @@ const socket = io();
 
       document.getElementById('luTeamName').innerText = name;
       document.getElementById('luCoach').innerText = teamData.coach || 'Chưa cập nhật';
-      renderPitch5(teamData.starters || [], kit);
+      renderPitch5(teamData.starters || [], kit, teamData.formation || '2-2');
 
       const benchUl = document.getElementById('benchList');
       benchUl.innerHTML = '';
@@ -145,9 +143,9 @@ const socket = io();
   socket.on('playEvent', (ev) => {
     if (ev.type === 'GOAL') {
       const shutter = document.getElementById('goalShutter');
-      const fromRight = ev.team === 'B';
+      const directionClass = ev.team === 'A' ? 'enter-from-left' : 'enter-from-right';
       shutter.classList.remove('active', 'enter-from-left', 'enter-from-right');
-      shutter.classList.add(fromRight ? 'enter-from-right' : 'enter-from-left');
+      shutter.classList.add(directionClass);
       document.getElementById('goalText').innerText = '⚽ GOAL!';
       void shutter.offsetWidth;
       shutter.classList.add('active');

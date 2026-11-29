@@ -68,6 +68,11 @@ async function loadPlayerRosters() {
     const response = await fetch('/players');
     if (!response.ok) throw new Error('Roster unavailable');
     playerRosters = (await response.json()).teams || {};
+    Object.keys(playerRosters).forEach(name => {
+      if (Array.isArray(playerRosters[name])) playerRosters[name] = { coach: '', formation: '2-2', players: playerRosters[name] };
+      playerRosters[name].players ||= [];
+      playerRosters[name].formation ||= '2-2';
+    });
     refreshRosterTeamSelect();
     refreshEventSelectors();
   } catch { toast('Không tải được data/players.json'); }
@@ -101,35 +106,61 @@ async function loadGoalStats() {
 }
 function refreshRosterTeamSelect() {
   const select = $('#rosterTeam');
-  const names = [...new Set([...Object.keys(playerRosters), currentState.fullA, currentState.fullB].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
+  const names = Object.keys(playerRosters).sort((a, b) => a.localeCompare(b, 'vi'));
   const previous = activeRosterTeam || select.value;
   select.innerHTML = '<option value="">Chọn đội để quản lý</option>';
   names.forEach(name => { const option = document.createElement('option'); option.value = name; option.textContent = name; select.appendChild(option); });
+  ['A', 'B'].forEach(slot => {
+    const lineupSelect = $(`[data-lineup-team="${slot}"]`);
+    const selected = currentState[`full${slot}`] || '';
+    lineupSelect.innerHTML = '<option value="">Chọn đội</option>';
+    names.forEach(name => { const option = document.createElement('option'); option.value = name; option.textContent = name; lineupSelect.appendChild(option); });
+    lineupSelect.value = names.includes(selected) ? selected : '';
+  });
   const match = names.find(name => name === previous);
   if (match) { select.value = match; activeRosterTeam = match; }
   renderRosterPlayers();
 }
 function renderRosterPlayers() {
   const host = $('#rosterPlayers');
-  const players = playerRosters[activeRosterTeam] || [];
+  const roster = playerRosters[activeRosterTeam] || { players: [] };
+  const players = roster.players || [];
   host.innerHTML = '';
   if (!activeRosterTeam) { host.innerHTML = '<p class="hint">Chọn hoặc tạo đội để nhập roster.</p>'; return; }
+  $('#rosterCoach').value = roster.coach || '';
+  $('#rosterFormation').value = roster.formation || '2-2';
   if (!players.length) { host.innerHTML = '<p class="hint">Chưa có cầu thủ. Thêm cầu thủ ở phía trên hoặc lưu từ đội hình thi đấu.</p>'; return; }
   players.forEach((player, index) => {
     const row = document.createElement('div'); row.className = 'roster-player';
     row.innerHTML = `<b>#${player.num || '-'}</b><span>${player.name}</span><button type="button" aria-label="Xóa ${player.name}">×</button>`;
-    $('button', row).addEventListener('click', () => { playerRosters[activeRosterTeam].splice(index, 1); renderRosterPlayers(); });
+    $('button', row).addEventListener('click', () => { playerRosters[activeRosterTeam].players.splice(index, 1); renderRosterPlayers(); });
     host.appendChild(row);
   });
 }
+function loadDatabaseTeamIntoSlot(team, teamName) {
+  const roster = playerRosters[teamName];
+  if (!roster) return;
+  const players = roster.players || [];
+  const data = {
+    coach: roster.coach || '',
+    formation: roster.formation || '2-2',
+    starters: players.slice(0, 5),
+    bench: players.slice(5)
+  };
+  patchState({ [`full${team}`]: teamName, [`short${team}`]: teamName.split(/\s+/).map(word => word[0]).join('').slice(0, 6).toUpperCase(), [`team${team}Data`]: data });
+  toast(`${teamName} đã nạp vào ${team === 'A' ? 'đội nhà' : 'đội khách'}`);
+}
 function applyTeamData(team, state) {
   const form = $(`.lineup-form[data-team="${team}"]`);
-  if (form.contains(document.activeElement)) return;
+  const focusedEditor = document.activeElement.closest('.lineup-form') === form
+    && document.activeElement.matches('[data-coach], [data-player-name], [data-player-num], [data-bench-name], [data-bench-num]');
+  if (focusedEditor) return;
   const data = state[`team${team}Data`] || { starters: [], bench: [] };
   const signature = JSON.stringify(data);
   if (signature === lastTeamData[team]) return;
   lastTeamData[team] = signature;
   $(`[data-coach="${team}"]`).value = data.coach || '';
+  $(`[data-formation="${team}"]`).value = data.formation || '2-2';
   const starters = data.starters || [];
   $$('[data-player-num]', $(`[data-starters="${team}"]`)).forEach((input, i) => { input.value = starters[i]?.num || ''; });
   $$('[data-player-name]', $(`[data-starters="${team}"]`)).forEach((input, i) => { input.value = starters[i]?.name || ''; });
@@ -140,7 +171,8 @@ function playersForTeamSlot(team) {
   const data = currentState[`team${team}Data`] || {};
   const teamName = String(currentState[`full${team}`] || '').trim().toLowerCase();
   const rosterName = Object.keys(playerRosters).find(name => name.trim().toLowerCase() === teamName);
-  return [...(rosterName ? playerRosters[rosterName] : []), ...(data.starters || []), ...(data.bench || [])]
+  const savedPlayers = rosterName ? (playerRosters[rosterName].players || []) : [];
+  return [...savedPlayers, ...(data.starters || []), ...(data.bench || [])]
     .filter(player => player && player.name)
     .filter((player, index, list) => list.findIndex(item => item.name.trim().toLowerCase() === player.name.trim().toLowerCase()) === index);
 }
@@ -268,7 +300,7 @@ $('#createRosterTeam').addEventListener('click', () => {
   if (!name) return toast('Nhập tên đội cần tạo roster');
   const existing = Object.keys(playerRosters).find(team => team.toLowerCase() === name.toLowerCase());
   activeRosterTeam = existing || name;
-  playerRosters[activeRosterTeam] ||= [];
+  playerRosters[activeRosterTeam] ||= { coach: '', formation: '2-2', players: [] };
   $('#newRosterTeam').value = '';
   refreshRosterTeamSelect();
 });
@@ -276,13 +308,16 @@ $('#addRosterPlayer').addEventListener('click', () => {
   const name = $('#rosterPlayerName').value.trim(); const num = $('#rosterPlayerNum').value.trim();
   if (!activeRosterTeam) return toast('Chọn hoặc tạo đội trước');
   if (!name) return toast('Nhập tên cầu thủ');
-  const players = playerRosters[activeRosterTeam] ||= [];
+  const players = (playerRosters[activeRosterTeam] ||= { coach: '', formation: '2-2', players: [] }).players;
   if (players.some(player => player.name.toLowerCase() === name.toLowerCase())) return toast('Cầu thủ này đã có trong roster');
   players.push({ num, name });
   $('#rosterPlayerName').value = ''; $('#rosterPlayerNum').value = '';
   renderRosterPlayers();
 });
 $('#saveRosterDatabase').addEventListener('click', async () => {
+  if (!activeRosterTeam) return toast('Chọn hoặc tạo đội trước khi lưu');
+  playerRosters[activeRosterTeam].coach = $('#rosterCoach').value.trim();
+  playerRosters[activeRosterTeam].formation = $('#rosterFormation').value;
   try {
     const response = await fetch('/players', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ teams: playerRosters }) });
     if (!response.ok) throw new Error('Không lưu được roster');
@@ -291,6 +326,13 @@ $('#saveRosterDatabase').addEventListener('click', async () => {
   } catch (error) { toast(error.message); }
 });
 
+$$('[data-lineup-team]').forEach(select => select.addEventListener('change', event => {
+  if (event.target.value) loadDatabaseTeamIntoSlot(event.target.dataset.lineupTeam, event.target.value);
+}));
+$$('[data-formation]').forEach(select => select.addEventListener('change', event => {
+  const team = event.target.dataset.formation;
+  patchState({ [`team${team}Data`]: { ...(currentState[`team${team}Data`] || {}), formation: event.target.value } });
+}));
 $$('[data-add-bench]').forEach(button => button.addEventListener('click', () => createBenchRow(button.dataset.addBench)));
 $('#saveLineups').addEventListener('click', () => {
   const patch = collectAllTeamData();
@@ -303,33 +345,10 @@ function collectAllTeamData() {
       num: $$('[data-player-num]', $(`[data-starters="${team}"]`))[i].value.trim(), name: input.value.trim()
     }));
     const bench = $$('.player-row', $(`[data-bench="${team}"]`)).map(row => ({ num: $('[data-bench-num]', row).value.trim(), name: $('[data-bench-name]', row).value.trim() })).filter(player => player.name);
-    patch[`team${team}Data`] = { coach: $(`[data-coach="${team}"]`).value.trim(), starters: starters.filter(player => player.name), bench };
+    patch[`team${team}Data`] = { coach: $(`[data-coach="${team}"]`).value.trim(), formation: $(`[data-formation="${team}"]`).value, starters: starters.filter(player => player.name), bench };
   });
   return patch;
 }
-$('#savePlayerRoster').addEventListener('click', async () => {
-  const teamData = collectAllTeamData();
-  const savedTeams = {};
-  for (const team of ['A', 'B']) {
-    const teamName = String(currentState[`full${team}`] || '').trim();
-    if (!teamName) return toast(`Nhập tên đầy đủ cho đội ${team} trước khi lưu roster`);
-    const data = teamData[`team${team}Data`];
-    savedTeams[teamName] = [...data.starters, ...data.bench].filter((player, index, list) =>
-      list.findIndex(item => item.name.toLowerCase() === player.name.toLowerCase()) === index
-    );
-  }
-  try {
-    const response = await fetch('/players', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ teams: { ...playerRosters, ...savedTeams } })
-    });
-    if (!response.ok) throw new Error('Không lưu được roster');
-    playerRosters = { ...playerRosters, ...savedTeams };
-    patchState(teamData); eventOptionsSignature = ''; refreshEventSelectors(); refreshRosterTeamSelect();
-    toast('Đã lưu roster hai đội vào players.json');
-  } catch (error) { toast(error.message); }
-});
-
 function selectedTeam() {
   const key = $('#goalTeam').value;
   return { key, name: currentState[`full${key}`] || (key === 'A' ? 'Đội nhà' : 'Đội khách') };
@@ -390,6 +409,15 @@ $('#replayEvent').addEventListener('click', () => {
   toast('Đã hiện replay graphic kèm logo đội');
 });
 $('#refreshGoalStats').addEventListener('click', loadGoalStats);
+$('#clearGoalStats').addEventListener('click', async () => {
+  if (!confirm('Xóa toàn bộ lịch sử bàn thắng và thống kê trận hiện tại? Thao tác này không thể hoàn tác.')) return;
+  try {
+    const response = await fetch('/goal-stats/clear', { method: 'POST' });
+    if (!response.ok) throw new Error('Không xóa được thống kê');
+    await loadGoalStats();
+    toast('Đã xóa toàn bộ thống kê ghi bàn');
+  } catch (error) { toast(error.message); }
+});
 $('#resetAll').addEventListener('click', () => {
   if (confirm('Bắt đầu trận mới và đặt lại toàn bộ tỉ số, đồng hồ, đội hình?')) {
     socket.emit('resetAll');

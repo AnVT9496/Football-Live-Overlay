@@ -40,10 +40,10 @@ app.use(express.static(PUBLIC_DIR));
 const DEFAULT_STATE = {
   // Đội A
   shortA: 'HME', fullA: 'HOME TEAM', kitA: '#00d2ff', logoA: '',
-  teamAData: { coach: '', starters: [], bench: [] },
+  teamAData: { coach: '', formation: '2-2', starters: [], bench: [] },
   // Đội B
   shortB: 'AWY', fullB: 'AWAY TEAM', kitB: '#ff2882', logoB: '',
-  teamBData: { coach: '', starters: [], bench: [] },
+  teamBData: { coach: '', formation: '2-2', starters: [], bench: [] },
   // Tỉ số
   scoreA: 0, scoreB: 0,
   // Đồng hồ
@@ -144,6 +144,13 @@ app.get('/goal-stats', (_req, res) => {
   const history = Object.values(goalStats.players)
     .sort((a, b) => b.totalGoals - a.totalGoals || a.player.localeCompare(b.player, 'vi'));
   res.json({ currentMatchNumber, currentMatch, history });
+});
+app.post('/goal-stats/clear', (_req, res) => {
+  goalStats.players = {};
+  goalStats.matches = {};
+  goalStats.currentMatchNumber = Number(state.matchNumber) || 1;
+  fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify(goalStats, null, 2));
+  res.json({ ok: true, currentMatchNumber: goalStats.currentMatchNumber });
 });
 
 // ---------- Socket.io ----------

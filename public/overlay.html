@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="/css/overlay.css">
+</head>
+<body>
+
+  <!-- 1. SCOREBUG -->
+  <div class="scorebug-wrap" id="scorebug">
+    <div class="goal-shutter" id="goalShutter">
+      <span id="goalText">⚽ GOAL!</span>
+    </div>
+
+    <div class="sb-team">
+      <span class="sb-kit" id="sbKitA"></span>
+      <img class="sb-logo" id="sbLogoA" src="">
+      <span class="team-name" id="sbShortA">HME</span>
+    </div>
+
+    <div class="sb-score">
+      <span id="sbScoreA">0</span>
+      <span>-</span>
+      <span id="sbScoreB">0</span>
+    </div>
+
+    <div class="sb-team">
+      <span class="sb-kit" id="sbKitB"></span>
+      <img class="sb-logo" id="sbLogoB" src="">
+      <span class="team-name" id="sbShortB">AWY</span>
+    </div>
+
+    <div class="sb-clock-wrap">
+      <div class="sb-period" id="sbPeriod">H1</div>
+      <div class="sb-clock" id="sbClock">00:00</div>
+      <div class="sb-extra" id="sbExtra">+0'</div>
+    </div>
+  </div>
+
+  <!-- 2. SPONSOR -->
+  <div class="sponsor-wrap" id="sponsorWrap">
+    <span class="sponsor-label">SPONSOR</span>
+    <img id="sponsorImg" src="">
+  </div>
+
+  <!-- 3. BẢNG TỈ SỐ NẰM NGANG -->
+  <div class="horiz-bar" id="horizBar">
+    <div class="hb-side">
+      <span class="hb-kit-bar" id="hbKitA"></span>
+      <img class="hb-logo" id="hbLogoA" src="">
+      <span class="hb-name team-name" id="hbNameA">ĐỘI A</span>
+    </div>
+    <div class="hb-center">
+      <div class="hb-competition hidden" id="hbCompetition"></div>
+      <div class="hb-score"><span id="hbScoreA">0</span> : <span id="hbScoreB">0</span></div>
+      <div class="hb-status" id="hbStatus">KICK OFF</div>
+      <div class="hb-clock"><span id="hbPeriod">H1</span><span id="hbTime">00:00</span><span id="hbExtra"></span></div>
+    </div>
+    <div class="hb-side right">
+      <span class="hb-name team-name" id="hbNameB">ĐỘI B</span>
+      <img class="hb-logo" id="hbLogoB" src="">
+      <span class="hb-kit-bar" id="hbKitB"></span>
+    </div>
+  </div>
+
+  <div class="replay-overlay" id="replayOverlay" aria-hidden="true">
+    <div class="replay-sweep"></div>
+    <img id="replayLogo" alt="">
+    <div><span class="replay-kicker">INSTANT REPLAY</span><strong id="replayTeam">REPLAY</strong><span id="replayDetail"></span></div>
+  </div>
+
+  <!-- 4. LOWER THIRD -->
+  <div class="lt-wrap" id="ltWrap">
+    <div class="lt-accent" id="ltAccent"></div>
+    <div class="lt-body">
+      <div class="lt-tag" id="ltTag">INFO</div>
+      <div class="lt-main" id="ltMain"></div>
+    </div>
+  </div>
+
+  <!-- 5. LINEUP SÂN 5 + DỰ BỊ + HEAD COACH -->
+  <div class="lineup-modal" id="lineupModal">
+    <div class="lu-header">
+      <div class="lu-title">STARTING 5 — <span id="luTeamName">ĐỘI BÓNG</span></div>
+      <div class="lu-coach-pill">HEAD COACH: <strong id="luCoach">HLV</strong></div>
+    </div>
+
+    <div class="pitch-5" id="pitch5">
+      <div class="pitch-line-center"></div>
+      <div class="pitch-circle"></div>
+      <div class="pitch-box-left"></div>
+      <div class="pitch-box-right"></div>
+      <!-- 5 vị trí sân 5 được render bằng JS -->
+    </div>
+
+    <div class="bench-panel">
+      <div>
+        <div class="bench-heading">SUBSTITUTES / DỰ BỊ</div>
+        <ul class="bench-list" id="benchList"></ul>
+      </div>
+      <div class="lu-footer-note">FUTSAL / 5-A-SIDE OFFICIAL LINEUP</div>
+    </div>
+  </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/overlay.js"></script>
+</body>
+</html>

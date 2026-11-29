@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Football Broadcast Controller</title>
+  <link rel="stylesheet" href="/css/controller.css">
+</head>
+<body>
+  <header class="topbar">
+    <div><p class="eyebrow">FOOTBALL • LIVE PRODUCTION</p><h1>Bảng điều khiển trận đấu</h1></div>
+    <div class="connection"><span id="connectionDot"></span><span id="connectionText">Đang kết nối…</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="panel match-panel">
+      <div class="section-title"><div><p class="eyebrow">MATCH CONTROL</p><h2>Tỉ số & đồng hồ</h2></div><button class="button danger" id="resetAll">Trận mới</button></div>
+      <div class="score-grid">
+        <article class="team-score"><label for="shortA">ĐỘI NHÀ</label><strong id="scoreDisplayA">0</strong><div class="score-actions"><button data-score="A" data-delta="-1">−</button><button data-score="A" data-delta="1">+</button></div><input id="shortA" maxlength="6" placeholder="Mã đội"></article>
+        <div class="versus">VS</div>
+        <article class="team-score"><label for="shortB">ĐỘI KHÁCH</label><strong id="scoreDisplayB">0</strong><div class="score-actions"><button data-score="B" data-delta="-1">−</button><button data-score="B" data-delta="1">+</button></div><input id="shortB" maxlength="6" placeholder="Mã đội"></article>
+      </div>
+      <div class="clock-card"><div><span class="eyebrow">MATCH CLOCK</span><strong id="clockDisplay">00:00</strong></div><div class="clock-actions"><button class="button primary" id="clockToggle">Bắt đầu</button><button class="button" data-clock="-60">− 1 phút</button><button class="button" data-clock="60">+ 1 phút</button><button class="button" id="clockReset">Đặt lại</button></div></div>
+      <div class="set-clock-row"><span>Đặt thời gian bắt đầu / hiện tại</span><div><input id="setClockMin" type="number" min="0" max="999" value="0" aria-label="Phút"><b>:</b><input id="setClockSec" type="number" min="0" max="59" value="0" aria-label="Giây"><button class="button" id="setClock">Áp dụng thời gian</button></div></div>
+      <div class="field-grid compact-fields"><label>Hiệp<select id="period"><option>H1</option><option>HT</option><option>H2</option><option>FT</option></select></label><div class="extra-time-control"><label>Phút bù giờ<input id="extraTime" type="number" min="0" max="99"></label><button class="button" id="applyExtraTime">Xác nhận</button></div><label>Trận số<input id="matchNumber" type="number" min="1" max="9999"></label><label class="wide">Dòng trạng thái bảng ngang<input id="bannerStatus" maxlength="40" placeholder="KICK OFF"></label></div>
+    </section>
+
+    <section class="panel"><div class="section-title"><div><p class="eyebrow">ON-SCREEN GRAPHICS</p><h2>Hiển thị</h2></div></div>
+      <div class="toggle-list"><label><span><b>Scorebug</b><small>Bảng tỉ số góc trên</small></span><input type="checkbox" id="showScorebug"></label><label><span><b>Bảng tỉ số ngang</b><small>Banner cuối màn hình</small></span><input type="checkbox" id="showHorizBar"></label><label><span><b>Đội hình</b><small>Lineup sân 5</small></span><input type="checkbox" id="showLineup"></label></div>
+      <div class="field-grid team-name-controls"><label class="toggle-inline"><span>Hiện tên hai đội</span><input type="checkbox" id="showTeamNames"></label><label>Kiểu tên đội<select id="teamNameMode"><option value="short">Tên viết tắt</option><option value="full">Tên đầy đủ</option></select></label></div>
+      <div class="field-grid"><label>Đội hiển thị<select id="lineupTeam"><option value="A">Đội nhà</option><option value="B">Đội khách</option></select></label><label>Logo nhà tài trợ<input id="sponsorFile" type="file" accept="image/*"></label></div>
+      <div class="field-grid competition-fields"><label>Text giải đấu trên bảng ngang<input id="competitionTitle" maxlength="50" placeholder="VD: GIẢI BÓNG ĐÁ SÂN 5 2026"></label><label class="toggle-inline"><span>Hiện tên giải trên bảng ngang</span><input type="checkbox" id="showCompetitionTitle"></label></div>
+      <button class="button" id="clearSponsor">Gỡ logo tài trợ</button>
+    </section>
+
+    <section class="panel teams-panel"><div class="section-title"><div><p class="eyebrow">TEAM SETUP</p><h2>Thông tin hai đội</h2></div><div class="preset-actions"><select id="presetSelect"><option value="">Chọn đội đã lưu</option></select><button class="button" id="savePreset">Lưu đội nhà</button></div></div>
+      <div class="team-columns"><div class="team-form" data-team="A"><h3>Đội nhà</h3><label>Tên đầy đủ<input data-field="fullA" placeholder="HOME TEAM"></label><label>Màu áo<input data-field="kitA" type="color" value="#00d2ff"></label><label>Logo<input data-logo="A" type="file" accept="image/*"></label><button class="button small" data-clear-logo="A">Xóa logo</button></div><div class="team-form" data-team="B"><h3>Đội khách</h3><label>Tên đầy đủ<input data-field="fullB" placeholder="AWAY TEAM"></label><label>Màu áo<input data-field="kitB" type="color" value="#ff2882"></label><label>Logo<input data-logo="B" type="file" accept="image/*"></label><button class="button small" data-clear-logo="B">Xóa logo</button></div></div>
+    </section>
+
+    <section class="panel lineup-panel"><div class="section-title"><div><p class="eyebrow">FIVE-A-SIDE</p><h2>Đội hình & ban huấn luyện</h2></div></div>
+      <div class="lineup-columns"><div class="lineup-form" data-team="A"><h3>Đội nhà</h3><label>Huấn luyện viên<input data-coach="A" placeholder="Tên HLV"></label><div class="players" data-starters="A"></div><div class="bench-list" data-bench="A"></div></div><div class="lineup-form" data-team="B"><h3>Đội khách</h3><label>Huấn luyện viên<input data-coach="B" placeholder="Tên HLV"></label><div class="players" data-starters="B"></div><div class="bench-list" data-bench="B"></div></div></div>
+      <div class="lineup-actions"><button class="button" data-add-bench="A">+ Dự bị đội nhà</button><button class="button" data-add-bench="B">+ Dự bị đội khách</button><button class="button" id="saveLineups">Cập nhật đội hình</button><button class="button primary" id="savePlayerRoster">Lưu roster vào JSON</button></div>
+      <p class="hint">Roster được lưu theo tên đội trong <code>data/players.json</code> và dùng làm lựa chọn cho các sự kiện.</p>
+    </section>
+
+    <section class="panel roster-panel">
+      <div class="section-title"><div><p class="eyebrow">PLAYER DATABASE</p><h2>Roster cầu thủ</h2></div></div>
+      <div class="roster-toolbar"><label>Đội<select id="rosterTeam"></select></label><label>Hoặc tạo đội mới<input id="newRosterTeam" maxlength="60" placeholder="Tên đội"></label><button class="button" id="createRosterTeam">Tạo / chọn đội</button></div>
+      <div class="roster-add"><label>Số áo<input id="rosterPlayerNum" maxlength="4" inputmode="numeric" placeholder="10"></label><label>Tên cầu thủ<input id="rosterPlayerName" maxlength="40" placeholder="Nguyễn Văn A"></label><button class="button" id="addRosterPlayer">+ Thêm cầu thủ</button></div>
+      <div id="rosterPlayers" class="roster-players"></div>
+      <div class="lineup-actions"><button class="button primary" id="saveRosterDatabase">Lưu roster</button></div>
+    </section>
+
+    <section class="panel events-panel"><div class="section-title"><div><p class="eyebrow">LIVE MOMENTS</p><h2>Sự kiện trực tiếp</h2></div></div>
+      <div class="event-subform first-event"><h3>Ghi bàn</h3><div class="event-form-grid">
+        <label>Đội<select id="goalTeam"><option value="A">Đội nhà</option><option value="B">Đội khách</option></select></label>
+        <label>Cầu thủ ghi bàn<select id="eventPlayer"><option value="">Chọn cầu thủ</option></select></label>
+        <label class="goal-only">Mô tả / kiến tạo<input id="goalDetail" maxlength="60" placeholder="VD: kiến tạo bởi số 10"></label>
+      </div></div>
+      <p class="hint roster-hint">Danh sách cầu thủ được nạp từ roster JSON của đội đã chọn.</p>
+      <div class="event-grid"><button class="event-button goal" id="goalEvent">⚽ GHI BÀN + GOAL</button></div>
+      <div class="event-subform"><h3>Thay người</h3><div class="event-form-grid"><label>Đội<select id="subTeam"><option value="A">Đội nhà</option><option value="B">Đội khách</option></select></label><label>Cầu thủ vào<select id="playerIn"><option value="">Chọn cầu thủ vào</option></select></label><label>Cầu thủ ra<select id="playerOut"><option value="">Chọn cầu thủ ra</option></select></label></div><button class="button" id="subEvent">Phát bảng thay người</button></div>
+      <div class="event-subform"><h3>Thẻ phạt</h3><div class="event-form-grid"><label>Đội<select id="cardTeam"><option value="A">Đội nhà</option><option value="B">Đội khách</option></select></label><label>Loại thẻ<select id="cardType"><option value="YELLOW">Thẻ vàng</option><option value="RED">Thẻ đỏ</option></select></label><label>Cầu thủ<select id="cardPlayer"><option value="">Chọn cầu thủ</option></select></label></div><button class="button" id="cardEvent">Phát bảng thẻ phạt</button></div>
+      <div class="event-subform"><h3>VAR / Trọng tài</h3><div class="event-form-grid"><label>Loại<select id="officialType"><option value="VAR">VAR</option><option value="REF">Thông tin trọng tài</option></select></label><label>Nội dung có sẵn<select id="varPreset"><option value="PENALTY CHECK">Penalty check</option><option value="POSSIBLE RED CARD">Kiểm tra thẻ đỏ</option><option value="POSSIBLE OFFSIDE">Kiểm tra việt vị</option><option value="GOAL CHECK">Kiểm tra bàn thắng</option><option value="CUSTOM">Nội dung tự nhập</option></select></label><label>Nội dung tự nhập<input id="officialDetail" maxlength="80" placeholder="Dùng khi chọn nội dung tự nhập"></label></div><button class="button" id="officialEvent">Phát thông báo</button></div>
+      <div class="event-subform replay-subform"><h3>Replay graphic</h3><p class="hint">Hiện nhãn REPLAY kèm logo đội đã chọn trên overlay trong 8 giây.</p><button class="button primary" id="replayEvent">▶ Hiện REPLAY + logo đội</button></div>
+      <p class="hint">Ghi bàn sẽ tự cộng 1 bàn cho đội đã chọn và phát animation GOAL.</p>
+    </section>
+
+    <section class="panel goal-stats-panel"><div class="section-title"><div><p class="eyebrow">PLAYER STATS</p><h2>Thống kê ghi bàn</h2></div><button class="button" id="refreshGoalStats">Làm mới</button></div><h3 class="stats-heading">Trận hiện tại <span id="statsMatchNumber"></span></h3><div id="goalStatsList" class="goal-stats-list"><p class="hint">Chưa có bàn thắng trong trận này.</p></div><h3 class="stats-heading">Lịch sử tổng bàn theo cầu thủ</h3><div id="goalHistoryList" class="goal-stats-list"><p class="hint">Chưa có dữ liệu ghi bàn.</p></div></section>
+  </main>
+  <div id="toast" role="status"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/controller.js"></script>
+</body>
+</html>

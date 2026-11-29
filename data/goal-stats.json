@@ -1,0 +1,150 @@
+{
+  "players": {
+    "away team::azxc": {
+      "team": "AWAY TEAM",
+      "player": "Azxc",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "away team::gádas": {
+      "team": "AWAY TEAM",
+      "player": "Gádas",
+      "totalGoals": 3,
+      "lastMatch": 1
+    },
+    "away team::qưeqw": {
+      "team": "AWAY TEAM",
+      "player": "qưeqw",
+      "totalGoals": 1,
+      "lastMatch": 4
+    },
+    "home team::nguyễn văn a": {
+      "team": "HOME TEAM",
+      "player": "Nguyễn Văn A",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "away team::hoàng văn c": {
+      "team": "AWAY TEAM",
+      "player": "Hoàng Văn C",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "away team::q": {
+      "team": "AWAY TEAM",
+      "player": "q",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "home team::e": {
+      "team": "HOME TEAM",
+      "player": "E",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "away team::aádasd": {
+      "team": "AWAY TEAM",
+      "player": "Aádasd",
+      "totalGoals": 2,
+      "lastMatch": 3
+    },
+    "away team::âzxc": {
+      "team": "AWAY TEAM",
+      "player": "Âzxc",
+      "totalGoals": 1,
+      "lastMatch": 1
+    },
+    "away team::xcvâ": {
+      "team": "AWAY TEAM",
+      "player": "xcvÂ",
+      "totalGoals": 2,
+      "lastMatch": 3
+    },
+    "away team::aádzx": {
+      "team": "AWAY TEAM",
+      "player": "Aádzx",
+      "totalGoals": 1,
+      "lastMatch": 3
+    },
+    "home team::c": {
+      "team": "HOME TEAM",
+      "player": "C",
+      "totalGoals": 1,
+      "lastMatch": 3
+    },
+    "home team::b": {
+      "team": "HOME TEAM",
+      "player": "B",
+      "totalGoals": 1,
+      "lastMatch": 3
+    },
+    "home team::a": {
+      "team": "HOME TEAM",
+      "player": "A",
+      "totalGoals": 1,
+      "lastMatch": 3
+    }
+  },
+  "currentMatchNumber": 4,
+  "matches": {
+    "1": {
+      "away team::q": {
+        "team": "AWAY TEAM",
+        "player": "q",
+        "goals": 1
+      },
+      "home team::e": {
+        "team": "HOME TEAM",
+        "player": "E",
+        "goals": 1
+      },
+      "away team::aádasd": {
+        "team": "AWAY TEAM",
+        "player": "Aádasd",
+        "goals": 1
+      },
+      "away team::âzxc": {
+        "team": "AWAY TEAM",
+        "player": "Âzxc",
+        "goals": 1
+      },
+      "away team::xcvâ": {
+        "team": "AWAY TEAM",
+        "player": "xcvÂ",
+        "goals": 1
+      }
+    },
+    "3": {
+      "away team::aádzx": {
+        "team": "AWAY TEAM",
+        "player": "Aádzx",
+        "goals": 1
+      },
+      "home team::c": {
+        "team": "HOME TEAM",
+        "player": "C",
+        "goals": 1
+      },
+      "away team::xcvâ": {
+        "team": "AWAY TEAM",
+        "player": "xcvÂ",
+        "goals": 1
+      },
+      "home team::b": {
+        "team": "HOME TEAM",
+        "player": "B",
+        "goals": 1
+      },
+      "away team::aádasd": {
+        "team": "AWAY TEAM",
+        "player": "Aádasd",
+        "goals": 1
+      },
+      "home team::a": {
+        "team": "HOME TEAM",
+        "player": "A",
+        "goals": 1
+      }
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "teams": {
+    "DÂY CHẰNG": {
+      "coach": "",
+      "formation": "2-2",
+      "players": [
+        {
+          "num": "1",
+          "name": "Vũ Tiến An"
+        },
+        {
+          "num": "2",
+          "name": "Thanh"
+        },
+        {
+          "num": "3",
+          "name": "Việt"
+        },
+        {
+          "num": "4",
+          "name": "Triều"
+        },
+        {
+          "num": "6",
+          "name": "Thắng"
+        },
+        {
+          "num": "7",
+          "name": "Thiên"
+        },
+        {
+          "num": "8",
+          "name": "Duy"
+        },
+        {
+          "num": "9",
+          "name": "Khoa Lý"
+        }
+      ]
+    },
+    "HIGH EGO": {
+      "coach": "",
+      "formation": "2-2",
+      "players": [
+        {
+          "num": "1",
+          "name": "Nguyễn Hà Văn"
+        },
+        {
+          "num": "2",
+          "name": "Đức Anh"
+        },
+        {
+          "num": "3",
+          "name": "Phúc"
+        },
+        {
+          "num": "4",
+          "name": "Định"
+        },
+        {
+          "num": "6",
+          "name": "Lợi"
+        },
+        {
+          "num": "7",
+          "name": "Cường"
+        },
+        {
+          "num": "8",
+          "name": "Tiến"
+        },
+        {
+          "num": "9",
+          "name": "Khoa Văn"
+        },
+        {
+          "num": "10",
+          "name": "Đào Minh Cường"
+        }
+      ]
+    },
+    "HKT": {
+      "coach": "",
+      "formation": "2-2",
+      "players": [
+        {
+          "num": "1",
+          "name": "Nguyễn Mạnh Huy"
+        },
+        {
+          "num": "2",
+          "name": "Ng Nhật Khánh"
+        },
+        {
+          "num": "3",
+          "name": "Khánh trọc"
+        },
+        {
+          "num": "4",
+          "name": "Ng Hoàng Huy"
+        },
+        {
+          "num": "6",
+          "name": "Khang"
+        },
+        {
+          "num": "7",
+          "name": "Hanh"
+        },
+        {
+          "num": "8",
+          "name": "Dũng"
+        },
+        {
+          "num": "9",
+          "name": "Phát"
+        },
+        {
+          "num": "10",
+          "name": "Trung"
+        }
+      ]
+    },
+    "INDEX 0": {
+      "coach": "",
+      "formation": "2-2",
+      "players": [
+        {
+          "num": "1",
+          "name": "Nguyễn Quốc Thịnh"
+        },
+        {
+          "num": "2",
+          "name": "Ng Tường Đăng"
+        },
+        {
+          "num": "3",
+          "name": "Thọ"
+        },
+        {
+          "num": "4",
+          "name": "Minh"
+        },
+        {
+          "num": "6",
+          "name": "Lê Đức Anh (GK)"
+        },
+        {
+          "num": "7",
+          "name": "Ân"
+        },
+        {
+          "num": "8",
+          "name": "Linh"
+        },
+        {
+          "num": "9",
+          "name": "Khoa hà"
+        }
+      ]
+    }
+  }
+}

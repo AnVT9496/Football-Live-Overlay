@@ -50,14 +50,17 @@ function createBenchRow(team, player = {}) {
   $('[data-bench-name]', row).value = player.name || '';
   $(`[data-bench="${team}"]`).appendChild(row);
 }
+// Danh sách đội đã lưu: mỗi đội (nhà / khách) có một ô chọn riêng
 function updatePresets(items = []) {
-  const select = $('#presetSelect'); select.innerHTML = '<option value="">Chọn đội đã lưu</option>';
-  items.forEach((item, index) => {
-    const option = document.createElement('option'); option.value = String(index);
-    option.textContent = item.fullName || item.fullA || item.name || `Đội ${index + 1}`;
-    select.appendChild(option);
+  $$('[data-preset]').forEach(select => {
+    select.innerHTML = `<option value="">${select.dataset.preset === 'A' ? 'Chọn đội nhà' : 'Chọn đội khách'}</option>`;
+    items.forEach((item, index) => {
+      const option = document.createElement('option'); option.value = String(index);
+      option.textContent = item.fullName || item.fullA || item.name || `Đội ${index + 1}`;
+      select.appendChild(option);
+    });
+    select._items = items;
   });
-  select._items = items;
 }
 async function loadPresets() {
   try { const response = await fetch('/presets'); if (response.ok) updatePresets((await response.json()).teams || []); }
@@ -267,7 +270,7 @@ socket.on('stateUpdated', state => {
   $('#showLineup').checked = !!state.showLineup; $('#lineupTeam').value = state.lineupTeam || 'A';
   $('#showTeamNames').checked = state.showTeamNames !== false;
   $('#teamNameMode').value = state.teamNameMode || 'short';
-  $$('[data-field]').forEach(input => { if (document.activeElement !== input) input.value = state[input.dataset.field] || ''; });
+  $$('[data-field]').forEach(input => { if (document.activeElement !== input) input.value = state[input.dataset.field] || (input.type === 'color' ? input.defaultValue : ''); });
   applyTeamData('A', state); applyTeamData('B', state);
   const nextSignature = JSON.stringify([state.fullA, state.fullB, state.teamAData, state.teamBData]);
   if (nextSignature !== eventOptionsSignature) {
@@ -278,9 +281,30 @@ socket.on('stateUpdated', state => {
   }
 });
 
+// Khóa nút cộng bàn trong lúc overlay đang chạy hiệu ứng GOAL (server gửi 'goalLock')
+let goalLockTimer = null;
+const goalAddButtons = () => [...$$('[data-score][data-delta="1"]'), $('#goalEvent')];
+function setGoalLock(ms) {
+  clearInterval(goalLockTimer);
+  const until = Date.now() + ms;
+  const tick = () => {
+    const left = Math.ceil((until - Date.now()) / 1000);
+    goalAddButtons().forEach(button => {
+      button.dataset.label ??= button.textContent;
+      button.disabled = left > 0;
+      button.textContent = left > 0 ? `${button.dataset.label} (${left}s)` : button.dataset.label;
+    });
+    if (left <= 0) clearInterval(goalLockTimer);
+  };
+  tick(); goalLockTimer = setInterval(tick, 250);
+}
+socket.on('goalLock', ({ ms }) => setGoalLock(ms));
+const goalLocked = () => goalAddButtons().some(button => button.disabled);
+
 $$('[data-score]').forEach(button => button.addEventListener('click', () => {
   const team = button.dataset.score; const key = `score${team}`;
   const delta = Number(button.dataset.delta);
+  if (delta > 0 && goalLocked()) return toast('Đợi hiệu ứng GOAL chạy xong');
   const nextScore = safeNumber((currentState[key] || 0) + delta);
   patchState({ [key]: nextScore });
   if (delta > 0) {
@@ -335,6 +359,12 @@ $('#sponsorFile').addEventListener('change', async event => {
   catch (error) { toast(error.message); } finally { event.target.value = ''; }
 });
 $('#clearSponsor').addEventListener('click', () => patchState({ sponsorUrl: '' }));
+$('#competitionLogoFile').addEventListener('change', async event => {
+  const file = event.target.files[0]; if (!file) return;
+  try { patchState({ competitionLogo: await uploadImage(file) }); toast('Logo giải đấu đã cập nhật'); }
+  catch (error) { toast(error.message); } finally { event.target.value = ''; }
+});
+$('#clearCompetitionLogo').addEventListener('click', () => patchState({ competitionLogo: '' }));
 
 $('#rosterTeam').addEventListener('change', event => { activeRosterTeam = event.target.value; renderRosterPlayers(); });
 $('#createRosterTeam').addEventListener('click', () => {
@@ -404,6 +434,7 @@ $('#subTeam').addEventListener('change', () => {
 $('#cardTeam').addEventListener('change', () => populatePlayerSelect('cardPlayer', playersForTeamSlot($('#cardTeam').value), 'Chọn cầu thủ nhận thẻ'));
 $('#goalEvent').addEventListener('click', () => {
   const { key, name } = selectedTeam(); const scorer = $('#eventPlayer').value.trim();
+  if (goalLocked()) return toast('Đợi hiệu ứng GOAL chạy xong');
   if (!scorer) return toast('Chọn cầu thủ ghi bàn từ roster của đội');
   const scoreKey = `score${key}`;
   patchState({ [scoreKey]: safeNumber((currentState[scoreKey] || 0) + 1) });
@@ -463,7 +494,7 @@ $('#clearGoalStats').addEventListener('click', async () => {
   } catch (error) { toast(error.message); }
 });
 $('#resetAll').addEventListener('click', () => {
-  if (confirm('Bắt đầu trận mới và đặt lại toàn bộ tỉ số, đồng hồ, đội hình?')) {
+  if (confirm('Bắt đầu trận mới? Tỉ số và đồng hồ sẽ về 0 (đội, logo, đội hình được giữ nguyên).')) {
     socket.emit('resetAll');
     setTimeout(loadGoalStats, 150);
   }
@@ -471,7 +502,7 @@ $('#resetAll').addEventListener('click', () => {
 
 $('#savePreset').addEventListener('click', async () => {
   const form = $('.team-form[data-team="A"]');
-  const team = { fullName: $('[data-field="fullA"]', form).value.trim(), short: $('#shortA').value.trim(), kit: $('[data-field="kitA"]', form).value, logo: currentState.logoA || '', data: currentState.teamAData || { coach: '', starters: [], bench: [] } };
+  const team = { fullName: $('[data-field="fullA"]', form).value.trim(), short: $('#shortA').value.trim(), kit: $('[data-field="kitA"]', form).value, kit2: currentState.kit2A || '', logo: currentState.logoA || '', data: currentState.teamAData || { coach: '', starters: [], bench: [] } };
   if (!team.fullName) return toast('Nhập tên đội trước khi lưu');
   try {
     const response = await fetch('/presets'); const body = await response.json(); body.teams ||= []; body.teams.push(team);
@@ -479,11 +510,15 @@ $('#savePreset').addEventListener('click', async () => {
     updatePresets(body.teams); toast('Đã lưu preset đội nhà');
   } catch { toast('Không lưu được preset'); }
 });
-$('#presetSelect').addEventListener('change', event => {
+$$('[data-preset]').forEach(select => select.addEventListener('change', event => {
   const team = event.target._items?.[Number(event.target.value)]; if (!team) return;
-  const patch = { fullA: team.fullName || team.fullA || '', shortA: team.short || team.shortA || '', kitA: team.kit || team.kitA || '#00d2ff', logoA: team.logo || team.logoA || '', teamAData: team.data || team.teamAData || { coach: '', starters: [], bench: [] } };
-  patchState(patch); toast(`Đã nạp ${patch.fullA}`);
-});
+  const k = event.target.dataset.preset;
+  const patch = { [`full${k}`]: team.fullName || team.fullA || '', [`short${k}`]: team.short || team.shortA || '',
+    [`kit${k}`]: team.kit || team.kitA || (k === 'A' ? '#00d2ff' : '#ff2882'), [`kit2${k}`]: team.kit2 || team.kit2A || '',
+    [`logo${k}`]: team.logo || team.logoA || '', [`team${k}Data`]: team.data || team.teamAData || { coach: '', starters: [], bench: [] } };
+  patchState(patch); toast(`Đã nạp ${patch[`full${k}`]} vào ${k === 'A' ? 'đội nhà' : 'đội khách'}`);
+  event.target.value = '';
+}));
 loadPresets();
 loadGoalStats();
 loadPlayerRosters();

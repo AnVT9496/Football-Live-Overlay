@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 120">
+  <!-- Sample crest (original design) for testing the team logo feature -->
+  <circle cx="50" cy="60" r="46" fill="#7a0f45"/>
+  <circle cx="50" cy="60" r="38" fill="#ff2882"/>
+  <path d="M12 60 A38 38 0 0 1 88 60 Z" fill="#c2185b"/>
+  <circle cx="50" cy="48" r="15" fill="#fff"/>
+  <polygon points="50,39 58.6,45.2 55.3,55.3 44.7,55.3 41.4,45.2" fill="#7a0f45"/>
+  <text x="50" y="88" text-anchor="middle" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="20" fill="#fff">AWY</text>
+</svg>

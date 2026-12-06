@@ -1,6 +1,6 @@
 const socket = io();
   let ltTimer = null;
-  let goalTimer = null;
+  let goalTimers = [];
   let replayTimer = null;
 
   function escapeHTML(value) {
@@ -41,6 +41,106 @@ const socket = io();
     return lum > 0.6 ? '#070b24' : '#ffffff';
   }
 
+  let lastState = {};
+  const shownScores = {};
+
+  // Màu phụ cho sọc: màu người dùng chọn, nếu không có thì navy (áo sáng) hoặc màu áo tối đi 45%
+  function secondaryKit(color, color2) {
+    if (color2) return color2;
+    if (!color || !color.startsWith('#') || color.length < 7) return '#0b1030';
+    if (getContrastColor(color) === '#070b24') return '#0b1030';
+    const dark = i => Math.round(parseInt(color.slice(i, i + 2), 16) * 0.55).toString(16).padStart(2, '0');
+    return `#${dark(1)}${dark(3)}${dark(5)}`;
+  }
+
+  function setKit(el, color, color2) {
+    el.style.setProperty('--kit2', secondaryKit(color, color2));
+    el.style.setProperty('--kit', color || '#00d2ff');
+    el.style.setProperty('--kit-ink', getContrastColor(color));
+    el.classList.toggle('light-kit', getContrastColor(color) === '#070b24');
+  }
+
+  // Cập nhật tỉ số; nếu tỉ số tăng thì chạy hiệu ứng "bump" cho chữ số.
+  // Khi tăng, đợi 250ms xem có sự kiện GOAL không: nếu có, tỉ số mới chỉ hiện khi thanh GOAL rút đi.
+  let goalSequenceActive = false;
+  const pendingScores = {};
+
+  function showScore(id, next, bump) {
+    const el = document.getElementById(id);
+    el.innerText = next;
+    if (bump) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+  }
+
+  function flushPendingScores() {
+    Object.entries(pendingScores).forEach(([id, value]) => { showScore(id, value, true); delete pendingScores[id]; });
+  }
+
+  function setScore(id, value) {
+    const next = Number(value) || 0;
+    const prev = shownScores[id];
+    shownScores[id] = next;
+    if (prev === next) return;
+    if (prev === undefined || next < prev) { delete pendingScores[id]; showScore(id, next, false); return; }
+    pendingScores[id] = next;
+    setTimeout(() => { if (!goalSequenceActive && id in pendingScores) flushPendingScores(); }, 250);
+  }
+
+  function playGoalBanner(ev) {
+    const isB = ev.team === 'B';
+    const banner = document.getElementById('goalBanner');
+    const teamEl = document.getElementById(isB ? 'sbTeamB' : 'sbTeamA');
+    const kit = isB ? lastState.kitB : lastState.kitA;
+    const logo = isB ? lastState.logoB : lastState.logoA;
+
+    // Logo đội cho huy hiệu giữa: ảnh logo nếu có, nếu không thì tên viết tắt trên màu áo
+    const emblem = document.querySelector('.sb-emblem');
+    const emblemTeam = document.getElementById('sbEmblemTeam');
+    const emblemTeamImg = document.getElementById('sbEmblemTeamImg');
+    setKit(emblemTeam, kit);
+    emblemTeamImg.src = logo || '';
+    emblemTeam.classList.toggle('has-logo', !!logo);
+    document.getElementById('sbEmblemTeamText').textContent = (isB ? lastState.shortB : lastState.shortA) || '';
+    emblem.classList.remove('team-mode');
+    const [minuteText = '0'] = String(ev.timeStr || '00:00').split(':');
+    const minute = (Number(minuteText) || 0) + 1; // 12:34 -> 13' (cách hiển thị phút trên truyền hình)
+
+    setKit(banner, kit);
+    const gbLogo = document.getElementById('gbLogo');
+    gbLogo.src = logo || ''; gbLogo.classList.toggle('has-logo', !!logo);
+    document.getElementById('gbTeam').textContent = (isB ? lastState.fullB : lastState.fullA) || ev.teamName || '';
+    document.getElementById('gbScorer').textContent = ev.scorer || '';
+    document.getElementById('gbMinute').textContent = `${minute}'`;
+    banner.classList.toggle('no-scorer', !ev.scorer);
+
+    // Thanh GOAL phủ scorebug
+    const goalBar = document.getElementById('sbGoal');
+    setKit(goalBar, kit, isB ? lastState.kit2B : lastState.kit2A);
+    goalBar.classList.toggle('from-b', isB);
+    document.getElementById('sbgTeam').textContent = (isB ? lastState.shortB : lastState.shortA) || '';
+
+    // Trình tự (tổng ~8s, khớp GOAL_LOCK_MS ở server.js):
+    //   0ms    thanh GOAL quét vào từ phía đội ghi bàn, logo đội lật vào ô giữa
+    //   300ms  banner chi tiết (cầu thủ, phút) trượt vào ở góc dưới trái
+    //   5000ms thanh GOAL quét ra, logo giải lật lại, tỉ số mới hiện (bump)
+    //   7300ms banner chi tiết trượt ra
+    goalTimers.forEach(clearTimeout);
+    goalSequenceActive = true;
+    teamEl.classList.remove('scoring');
+    banner.classList.remove('show'); goalBar.classList.remove('show');
+    void goalBar.offsetWidth;
+    goalBar.classList.add('show');
+    emblem.classList.add('team-mode');
+    goalTimers = [
+      setTimeout(() => { banner.classList.add('show'); }, 300),
+      setTimeout(() => {
+        goalBar.classList.remove('show'); emblem.classList.remove('team-mode');
+        goalSequenceActive = false;
+      }, 5000),
+      setTimeout(() => { flushPendingScores(); teamEl.classList.add('scoring'); }, 5350),
+      setTimeout(() => { banner.classList.remove('show'); teamEl.classList.remove('scoring'); }, 7300),
+    ];
+  }
+
   function showLowerThird(tag, html, accentColor = '#00d2ff', duration = 6000, variant = '') {
     const wrap = document.getElementById('ltWrap');
     wrap.className = `lt-wrap${variant ? ` ${variant}` : ''}`;
@@ -60,12 +160,21 @@ const socket = io();
     const nameB = s.teamNameMode === 'full' ? s.fullB : s.shortB;
     document.getElementById('sbShortA').innerText = nameA;
     document.getElementById('sbShortB').innerText = nameB;
-    document.getElementById('sbScoreA').innerText = s.scoreA;
-    document.getElementById('sbScoreB').innerText = s.scoreB;
+    setScore('sbScoreA', s.scoreA);
+    setScore('sbScoreB', s.scoreB);
+    const digits = Math.max(String(Number(s.scoreA) || 0).length, String(Number(s.scoreB) || 0).length);
+    document.getElementById('scorebug').style.setProperty('--digits', digits);
     document.getElementById('sbPeriod').innerText = s.period;
     document.getElementById('sbClock').innerText = s.timeStr;
-    document.getElementById('sbKitA').style.background = s.kitA;
-    document.getElementById('sbKitB').style.background = s.kitB;
+    setKit(document.getElementById('sbTeamA'), s.kitA, s.kit2A);
+    setKit(document.getElementById('sbTeamB'), s.kitB, s.kit2B);
+    // Màu chớp khi tỉ số tăng: màu áo đội, hoặc navy nếu áo quá sáng (không thấy trên nền trắng)
+    document.getElementById('sbScoreA').style.setProperty('--flash', s.kitA || '#fff');
+    document.getElementById('sbScoreB').style.setProperty('--flash', s.kitB || '#fff');
+    lastState = s;
+    const emblemImg = document.getElementById('sbEmblemImg');
+    if (emblemImg.getAttribute('src') !== (s.competitionLogo || '')) emblemImg.src = s.competitionLogo || '';
+    emblemImg.parentElement.classList.toggle('has-logo', !!s.competitionLogo);
 
     const sbLogoA = document.getElementById('sbLogoA');
     const sbLogoB = document.getElementById('sbLogoB');
@@ -142,24 +251,7 @@ const socket = io();
 
   socket.on('playEvent', (ev) => {
     if (ev.type === 'GOAL') {
-      const shutter = document.getElementById('goalShutter');
-      const directionClass = ev.team === 'A' ? 'enter-from-left' : 'enter-from-right';
-      shutter.classList.remove('active', 'enter-from-left', 'enter-from-right');
-      shutter.classList.add(directionClass);
-      document.getElementById('goalText').innerText = '⚽ GOAL!';
-      void shutter.offsetWidth;
-      shutter.classList.add('active');
-      clearTimeout(goalTimer);
-      goalTimer = setTimeout(() => shutter.classList.remove('active'), 4500);
-      const [minuteText = '0'] = String(ev.timeStr || '00:00').split(':');
-      const minute = Number(minuteText);
-      const scorer = ev.scorer ? escapeHTML(ev.scorer) : 'Chưa cập nhật cầu thủ';
-      showLowerThird(
-        `GOAL • ${scorer}`,
-        `<span>${escapeHTML(ev.period || '')} ${Number.isFinite(minute) ? minute : 0}'</span>`,
-        '#00ff85',
-        7000
-      );
+      playGoalBanner(ev);
     } else if (ev.type === 'SUB') {
       showLowerThird(
         `SUBSTITUTION • ${ev.teamName}`,

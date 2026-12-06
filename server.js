@@ -65,10 +65,10 @@ app.use(express.static(PUBLIC_DIR));
 // ---------- STATE (nguồn sự thật) ----------
 const DEFAULT_STATE = {
   // Đội A
-  shortA: 'HME', fullA: 'HOME TEAM', kitA: '#00d2ff', logoA: '',
+  shortA: 'HME', fullA: 'HOME TEAM', kitA: '#00d2ff', kit2A: '', logoA: '',   // kit2 = màu dải zigzag
   teamAData: { coach: '', formation: '2-2', starters: [], bench: [] },
   // Đội B
-  shortB: 'AWY', fullB: 'AWAY TEAM', kitB: '#ff2882', logoB: '',
+  shortB: 'AWY', fullB: 'AWAY TEAM', kitB: '#ff2882', kit2B: '', logoB: '',
   teamBData: { coach: '', formation: '2-2', starters: [], bench: [] },
   // Tỉ số
   scoreA: 0, scoreB: 0,
@@ -83,6 +83,8 @@ const DEFAULT_STATE = {
   showHorizBar: false,
   bannerStatus: 'KICK OFF',
   competitionTitle: '',
+  // Logo giải ở giữa scorebug: tự nạp public/uploads/competition-logo.png nếu có (file local, không commit)
+  competitionLogo: fs.existsSync(path.join(UPLOADS_DIR, 'competition-logo.png')) ? '/uploads/competition-logo.png' : '',
   showCompetitionTitle: false,
   showLineup: false,
   lineupTeam: 'A',
@@ -92,6 +94,11 @@ const DEFAULT_STATE = {
 };
 
 let state = structuredClone(DEFAULT_STATE);
+
+// Thời gian hiệu ứng GOAL trên overlay (tab đồng hồ ra → banner → tab vào).
+// Trong khoảng này controller khóa nút cộng bàn để các hiệu ứng không chồng lên nhau.
+const GOAL_LOCK_MS = 8200;
+let goalLockUntil = 0;
 
 // ---------- LỊCH SỬ TRẬN ĐẤU ----------
 // Nhật ký sự kiện của trận đang diễn ra; được lưu vào matches.json khi bấm "Trận mới".
@@ -246,6 +253,7 @@ app.delete('/matches/:id', (req, res) => {
 io.on('connection', (socket) => {
   // Đẩy state hiện tại ngay khi client (overlay/controller) kết nối
   socket.emit('stateUpdated', { ...state, timeStr: formatClock(state.clockSec) });
+  if (goalLockUntil > Date.now()) socket.emit('goalLock', { ms: goalLockUntil - Date.now() });
 
   // Controller cập nhật state (merge nông — chỉ đổi field cần)
   socket.on('updateState', (patch) => {
@@ -276,6 +284,8 @@ io.on('connection', (socket) => {
       event.period = state.period;
       event.totalGoals = stats.totalGoals;
       event.matchNumber = stats.matchNumber;
+      goalLockUntil = Date.now() + GOAL_LOCK_MS;
+      io.emit('goalLock', { ms: GOAL_LOCK_MS });
     }
     logMatchEvent(event);
     io.emit('playEvent', event);
@@ -288,7 +298,11 @@ io.on('connection', (socket) => {
     matchLog = { startedAt: new Date().toISOString(), events: [] };
     const oldMatchNumber = Number(state.matchNumber) || 1;
     const nextMatchNumber = oldMatchNumber + 1;
-    state = structuredClone(DEFAULT_STATE);
+    // Trận mới chỉ đặt lại tỉ số, đồng hồ, hiển thị; giữ nguyên đội (tên, màu, logo, đội hình) và logo giải / nhà tài trợ
+    const KEEP = ['shortA', 'fullA', 'kitA', 'kit2A', 'logoA', 'teamAData', 'shortB', 'fullB', 'kitB', 'kit2B', 'logoB', 'teamBData',
+      'competitionTitle', 'competitionLogo', 'showCompetitionTitle', 'sponsorUrl', 'showTeamNames', 'teamNameMode'];
+    const kept = Object.fromEntries(KEEP.map(key => [key, state[key]]));
+    state = { ...structuredClone(DEFAULT_STATE), ...kept };
     state.matchNumber = nextMatchNumber;
     goalStats.currentMatchNumber = nextMatchNumber;
     writeJSON(GOAL_STATS_FILE, goalStats);

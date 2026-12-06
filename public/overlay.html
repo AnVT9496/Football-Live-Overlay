@@ -8,32 +8,63 @@
 
   <!-- 1. SCOREBUG -->
   <div class="scorebug-wrap" id="scorebug">
-    <div class="goal-shutter" id="goalShutter">
-      <span id="goalText">⚽ GOAL!</span>
+    <div class="sb-main">
+      <div class="sb-bar">
+        <div class="sb-team" id="sbTeamA">
+          <img class="sb-logo" id="sbLogoA" src="" alt="">
+          <span class="team-name" id="sbShortA">HME</span>
+        </div>
+
+        <div class="sb-score">
+          <span class="sb-digit" id="sbScoreA">0</span>
+          <span class="sb-emblem-gap"></span>
+          <span class="sb-digit" id="sbScoreB">0</span>
+        </div>
+
+        <div class="sb-team" id="sbTeamB">
+          <span class="team-name" id="sbShortB">AWY</span>
+          <img class="sb-logo" id="sbLogoB" src="" alt="">
+        </div>
+
+        <!-- Thanh GOAL: phủ cả scorebug bằng màu đội ghi bàn (tên đội | logo đội | GOAL) -->
+        <div class="sb-goal" id="sbGoal" aria-hidden="true">
+          <span class="sbg-team" id="sbgTeam">HME</span>
+          <span class="sbg-mid"></span>
+          <span class="sbg-word"><span style="--i:0">G</span><span style="--i:1">O</span><span style="--i:2">A</span><span style="--i:3">L</span></span>
+        </div>
+      </div>
+
+      <!-- Huy hiệu giải đấu ở giữa (logo giải tự upload, mặc định là quả bóng) -->
+      <div class="sb-emblem">
+        <img id="sbEmblemImg" src="" alt="">
+        <svg id="sbEmblemBall" viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" fill="#fff"/>
+          <polygon points="20,12 27.6,17.5 24.7,26.5 15.3,26.5 12.4,17.5" fill="#0b1030"/>
+          <path d="M20 12V4M27.6 17.5l7.6-2.5M24.7 26.5l4.7 6.5M15.3 26.5l-4.7 6.5M12.4 17.5l-7.6-2.5" stroke="#0b1030" stroke-width="2.2"/>
+        </svg>
+        <!-- Logo đội ghi bàn: lật vào thay huy hiệu giải trong lúc banner GOAL hiện -->
+        <div class="sb-emblem-team" id="sbEmblemTeam">
+          <img id="sbEmblemTeamImg" src="" alt="">
+          <span id="sbEmblemTeamText"></span>
+        </div>
+      </div>
+
+      <div class="sb-clock-tab">
+        <span class="sb-period" id="sbPeriod">H1</span>
+        <span class="sb-clock" id="sbClock">00:00</span>
+        <span class="sb-extra" id="sbExtra">+0'</span>
+      </div>
     </div>
 
-    <div class="sb-team">
-      <span class="sb-kit" id="sbKitA"></span>
-      <img class="sb-logo" id="sbLogoA" src="">
-      <span class="team-name" id="sbShortA">HME</span>
-    </div>
+  </div>
 
-    <div class="sb-score">
-      <span id="sbScoreA">0</span>
-      <span>-</span>
-      <span id="sbScoreB">0</span>
-    </div>
-
-    <div class="sb-team">
-      <span class="sb-kit" id="sbKitB"></span>
-      <img class="sb-logo" id="sbLogoB" src="">
-      <span class="team-name" id="sbShortB">AWY</span>
-    </div>
-
-    <div class="sb-clock-wrap">
-      <div class="sb-period" id="sbPeriod">H1</div>
-      <div class="sb-clock" id="sbClock">00:00</div>
-      <div class="sb-extra" id="sbExtra">+0'</div>
+  <!-- Banner chi tiết bàn thắng (cầu thủ, phút) ở góc dưới trái -->
+  <div class="goal-banner" id="goalBanner" aria-hidden="true">
+    <img class="gb-logo" id="gbLogo" src="" alt="">
+    <div class="gb-word"><span style="--i:0">G</span><span style="--i:1">O</span><span style="--i:2">A</span><span style="--i:3">L</span></div>
+    <div class="gb-info">
+      <span class="gb-team" id="gbTeam">TEAM</span>
+      <span class="gb-scorer"><b id="gbScorer"></b><em id="gbMinute"></em></span>
     </div>
   </div>
 

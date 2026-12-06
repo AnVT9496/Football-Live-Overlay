@@ -24,3 +24,7 @@ data/*.tmp
 data/*.bak
 public/uploads/*
 !public/uploads/.gitkeep
+data/*.pre-import
+# Shared team list: saved teams (presets) and player rosters are tracked
+!data/presets.json
+!data/players.json

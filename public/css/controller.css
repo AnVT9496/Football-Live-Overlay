@@ -11,3 +11,15 @@
 @media(max-width:900px){.roster-players,.goal-stats-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.roster-toolbar,.roster-add,.roster-players,.goal-stats-list{grid-template-columns:1fr}.roster-toolbar .button,.roster-add .button{width:100%}}
 @media(max-width:620px){.set-clock-row{align-items:flex-start;flex-direction:column}.set-clock-row>div{width:100%;flex-wrap:wrap}.set-clock-row .button{margin-left:auto}.event-form-grid{grid-template-columns:1fr 1fr}.replay-subform .button{margin-left:0}}
+.match-history-panel{grid-column:1/-1}
+.match-history-list{display:grid;gap:10px}
+.match-record{border:1px solid #263454;border-radius:8px;background:#0a1227}
+.match-record summary{display:flex;align-items:center;gap:14px;padding:13px;cursor:pointer;list-style:none}
+.match-record summary::-webkit-details-marker{display:none}
+.match-record .match-score{font:800 22px 'Barlow Condensed',sans-serif;color:var(--mint);white-space:nowrap}
+.match-record .match-meta{margin-left:auto;color:var(--muted);font-size:11px;text-align:right}
+.match-record .match-body{padding:0 13px 13px}
+.match-record .match-events{margin:0 0 10px;padding-left:18px;font-size:13px}
+.match-record .match-events li{margin:3px 0}
+.match-record .match-body .button{font-size:12px}
+@media(max-width:620px){.match-record summary{flex-wrap:wrap}.match-record .match-meta{margin-left:0;text-align:left}}

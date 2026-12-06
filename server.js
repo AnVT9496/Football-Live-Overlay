@@ -21,15 +21,41 @@ const DATA_DIR = path.join(__dirname, 'data');
 const PRESETS_FILE = path.join(DATA_DIR, 'presets.json');
 const GOAL_STATS_FILE = path.join(DATA_DIR, 'goal-stats.json');
 const PLAYERS_FILE = path.join(DATA_DIR, 'players.json');
+const MATCHES_FILE = path.join(DATA_DIR, 'matches.json');
 
 fs.mkdirSync(UPLOADS_DIR, { recursive: true });
 fs.mkdirSync(DATA_DIR, { recursive: true });
-if (!fs.existsSync(PRESETS_FILE)) {
-  fs.writeFileSync(PRESETS_FILE, JSON.stringify({ teams: [] }, null, 2));
+
+// Ghi atomic: ghi ra file .tmp rồi rename đè lên file thật, nên file JSON
+// không bao giờ bị ghi dở (crash / mất điện giữa chừng). Giữ 1 bản .bak.
+function writeJSON(file, data) {
+  const tmp = `${file}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+  if (fs.existsSync(file)) fs.copyFileSync(file, `${file}.bak`);
+  fs.renameSync(tmp, file);
 }
-if (!fs.existsSync(GOAL_STATS_FILE)) fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify({ players: {} }, null, 2));
-if (!fs.existsSync(PLAYERS_FILE)) fs.writeFileSync(PLAYERS_FILE, JSON.stringify({ teams: {} }, null, 2));
-const goalStats = JSON.parse(fs.readFileSync(GOAL_STATS_FILE, 'utf8'));
+
+// Đọc an toàn: file hỏng -> thử bản .bak -> cuối cùng dùng giá trị mặc định.
+function readJSON(file, fallback) {
+  for (const candidate of [file, `${file}.bak`]) {
+    try {
+      return JSON.parse(fs.readFileSync(candidate, 'utf8'));
+    } catch (err) {
+      if (err.code !== 'ENOENT') console.warn(`⚠️  Không đọc được ${candidate}: ${err.message}`);
+    }
+  }
+  return structuredClone(fallback);
+}
+
+for (const [file, fallback] of [
+  [PRESETS_FILE, { teams: [] }],
+  [GOAL_STATS_FILE, { players: {} }],
+  [PLAYERS_FILE, { teams: {} }],
+  [MATCHES_FILE, { matches: [] }],
+]) {
+  if (!fs.existsSync(file)) writeJSON(file, fallback);
+}
+const goalStats = readJSON(GOAL_STATS_FILE, { players: {} });
 goalStats.players ||= {};
 goalStats.matches ||= {};
 
@@ -67,6 +93,55 @@ const DEFAULT_STATE = {
 
 let state = structuredClone(DEFAULT_STATE);
 
+// ---------- LỊCH SỬ TRẬN ĐẤU ----------
+// Nhật ký sự kiện của trận đang diễn ra; được lưu vào matches.json khi bấm "Trận mới".
+let matchLog = { startedAt: new Date().toISOString(), events: [] };
+
+function logMatchEvent(event) {
+  if (!['GOAL', 'SUB', 'CARD'].includes(event.type)) return;
+  const entry = {
+    type: event.type,
+    team: event.team === 'B' ? 'B' : 'A',
+    period: state.period,
+    time: formatClock(state.clockSec),
+  };
+  if (event.type === 'GOAL') { entry.player = String(event.scorer || '').trim() || null; if (event.detail) entry.detail = event.detail; }
+  if (event.type === 'SUB') { entry.playerIn = event.playerIn; entry.playerOut = event.playerOut; }
+  if (event.type === 'CARD') { entry.player = event.player; entry.card = event.cardType; }
+  matchLog.events.push(entry);
+}
+
+function teamSnapshot(key) {
+  const data = state[`team${key}Data`] || {};
+  return {
+    name: state[`full${key}`], short: state[`short${key}`], score: Number(state[`score${key}`]) || 0,
+    coach: data.coach || '', formation: data.formation || '', starters: data.starters || [], bench: data.bench || [],
+  };
+}
+
+// Lưu trận hiện tại nếu đã có diễn biến (tỉ số, sự kiện hoặc đồng hồ đã chạy).
+function archiveCurrentMatch() {
+  const played = state.scoreA || state.scoreB || state.clockSec > 0 || matchLog.events.length;
+  if (!played) return null;
+  const record = {
+    id: `${Date.now()}`,
+    matchNumber: Number(state.matchNumber) || 1,
+    startedAt: matchLog.startedAt,
+    endedAt: new Date().toISOString(),
+    competition: state.competitionTitle || '',
+    finalPeriod: state.period,
+    finalClock: formatClock(state.clockSec),
+    home: teamSnapshot('A'),
+    away: teamSnapshot('B'),
+    events: matchLog.events,
+  };
+  const db = readJSON(MATCHES_FILE, { matches: [] });
+  db.matches ||= [];
+  db.matches.push(record);
+  writeJSON(MATCHES_FILE, db);
+  return record;
+}
+
 function formatClock(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
@@ -94,7 +169,7 @@ function recordGoalStats(event) {
   const matchPlayer = goalStats.matches[matchNumber][key] || { team: current.team, player: current.player, goals: 0 };
   matchPlayer.goals += 1;
   goalStats.matches[matchNumber][key] = matchPlayer;
-  fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify(goalStats, null, 2));
+  writeJSON(GOAL_STATS_FILE, goalStats);
   return { totalGoals: current.totalGoals, matchNumber: current.lastMatch };
 }
 
@@ -118,22 +193,22 @@ app.post('/upload', (req, res) => {
 
 // ---------- API: Preset đội bóng (lưu/đọc JSON) ----------
 app.get('/presets', (_req, res) => {
-  res.json(JSON.parse(fs.readFileSync(PRESETS_FILE, 'utf8')));
+  res.json(readJSON(PRESETS_FILE, { teams: [] }));
 });
 app.post('/presets', (req, res) => {
-  fs.writeFileSync(PRESETS_FILE, JSON.stringify(req.body, null, 2));
+  writeJSON(PRESETS_FILE, req.body);
   res.json({ ok: true });
 });
 
 // ---------- API: Roster cầu thủ theo đội ----------
 app.get('/players', (_req, res) => {
-  res.json(JSON.parse(fs.readFileSync(PLAYERS_FILE, 'utf8')));
+  res.json(readJSON(PLAYERS_FILE, { teams: {} }));
 });
 app.post('/players', (req, res) => {
   if (!req.body || typeof req.body.teams !== 'object' || Array.isArray(req.body.teams)) {
     return res.status(400).json({ error: 'Dữ liệu roster không hợp lệ' });
   }
-  fs.writeFileSync(PLAYERS_FILE, JSON.stringify({ teams: req.body.teams }, null, 2));
+  writeJSON(PLAYERS_FILE, { teams: req.body.teams });
   res.json({ ok: true });
 });
 
@@ -149,8 +224,22 @@ app.post('/goal-stats/clear', (_req, res) => {
   goalStats.players = {};
   goalStats.matches = {};
   goalStats.currentMatchNumber = Number(state.matchNumber) || 1;
-  fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify(goalStats, null, 2));
+  writeJSON(GOAL_STATS_FILE, goalStats);
   res.json({ ok: true, currentMatchNumber: goalStats.currentMatchNumber });
+});
+
+// ---------- API: Lịch sử các trận đã kết thúc ----------
+app.get('/matches', (_req, res) => {
+  const { matches = [] } = readJSON(MATCHES_FILE, { matches: [] });
+  res.json({ matches: [...matches].reverse() }); // mới nhất trước
+});
+app.delete('/matches/:id', (req, res) => {
+  const db = readJSON(MATCHES_FILE, { matches: [] });
+  const before = (db.matches ||= []).length;
+  db.matches = db.matches.filter(match => match.id !== req.params.id);
+  if (db.matches.length === before) return res.status(404).json({ error: 'Không tìm thấy trận' });
+  writeJSON(MATCHES_FILE, db);
+  res.json({ ok: true });
 });
 
 // ---------- Socket.io ----------
@@ -163,7 +252,7 @@ io.on('connection', (socket) => {
     state = { ...state, ...patch };
     if (Object.hasOwn(patch, 'matchNumber')) {
       goalStats.currentMatchNumber = Number(state.matchNumber) || 1;
-      fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify(goalStats, null, 2));
+      writeJSON(GOAL_STATS_FILE, goalStats);
     }
     broadcast();
   });
@@ -188,17 +277,21 @@ io.on('connection', (socket) => {
       event.totalGoals = stats.totalGoals;
       event.matchNumber = stats.matchNumber;
     }
+    logMatchEvent(event);
     io.emit('playEvent', event);
   });
 
   // Reset toàn bộ (new match)
   socket.on('resetAll', () => {
+    const archived = archiveCurrentMatch();
+    if (archived) io.emit('matchArchived', { id: archived.id, matchNumber: archived.matchNumber });
+    matchLog = { startedAt: new Date().toISOString(), events: [] };
     const oldMatchNumber = Number(state.matchNumber) || 1;
     const nextMatchNumber = oldMatchNumber + 1;
     state = structuredClone(DEFAULT_STATE);
     state.matchNumber = nextMatchNumber;
     goalStats.currentMatchNumber = nextMatchNumber;
-    fs.writeFileSync(GOAL_STATS_FILE, JSON.stringify(goalStats, null, 2));
+    writeJSON(GOAL_STATS_FILE, goalStats);
     broadcast();
   });
 });

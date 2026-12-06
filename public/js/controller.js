@@ -104,6 +104,48 @@ async function loadGoalStats() {
     historyHost.innerHTML = '<p class="hint">Không tải được lịch sử ghi bàn.</p>';
   }
 }
+function describeMatchEvent(event, match) {
+  const team = (event.team === 'B' ? match.away : match.home)?.short || event.team;
+  const when = `${event.period || ''} ${event.time || ''}`.trim();
+  if (event.type === 'GOAL') return `⚽ ${when} · ${team} · ${event.player || 'Chưa rõ cầu thủ'}`;
+  if (event.type === 'SUB') return `🔁 ${when} · ${team} · Vào: ${event.playerIn} / Ra: ${event.playerOut}`;
+  if (event.type === 'CARD') return `${event.card === 'RED' ? '🟥' : '🟨'} ${when} · ${team} · ${event.player}`;
+  return `${when} · ${event.type}`;
+}
+async function loadMatchHistory() {
+  const host = $('#matchHistoryList');
+  try {
+    const response = await fetch('/matches');
+    if (!response.ok) throw new Error('Matches unavailable');
+    const { matches = [] } = await response.json();
+    host.innerHTML = '';
+    if (!matches.length) { host.innerHTML = '<p class="hint">Chưa có trận nào được lưu.</p>'; return; }
+    matches.forEach(match => {
+      const record = document.createElement('details'); record.className = 'match-record';
+      const summary = document.createElement('summary');
+      const score = document.createElement('span'); score.className = 'match-score';
+      score.textContent = `${match.home.score} – ${match.away.score}`;
+      const teams = document.createElement('b'); teams.textContent = `${match.home.name} vs ${match.away.name}`;
+      const meta = document.createElement('small'); meta.className = 'match-meta';
+      const date = new Date(match.endedAt).toLocaleString('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
+      meta.textContent = [`Trận ${match.matchNumber}`, match.competition, date].filter(Boolean).join(' · ');
+      summary.append(score, teams, meta);
+      const body = document.createElement('div'); body.className = 'match-body';
+      const list = document.createElement('ul'); list.className = 'match-events';
+      if (!match.events.length) { const li = document.createElement('li'); li.textContent = 'Không có sự kiện nào được ghi.'; list.appendChild(li); }
+      match.events.forEach(event => { const li = document.createElement('li'); li.textContent = describeMatchEvent(event, match); list.appendChild(li); });
+      const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'button danger'; remove.textContent = 'Xóa trận này';
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Xóa kết quả trận ${match.matchNumber} (${match.home.name} vs ${match.away.name})?`)) return;
+        const res = await fetch(`/matches/${encodeURIComponent(match.id)}`, { method: 'DELETE' });
+        toast(res.ok ? 'Đã xóa trận' : 'Không xóa được trận'); loadMatchHistory();
+      });
+      body.append(list, remove); record.append(summary, body); host.appendChild(record);
+    });
+  } catch {
+    host.innerHTML = '<p class="hint">Không tải được data/matches.json.</p>';
+  }
+}
 function refreshRosterTeamSelect() {
   const select = $('#rosterTeam');
   const names = Object.keys(playerRosters).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -409,6 +451,8 @@ $('#replayEvent').addEventListener('click', () => {
   toast('Đã hiện replay graphic kèm logo đội');
 });
 $('#refreshGoalStats').addEventListener('click', loadGoalStats);
+$('#refreshMatches').addEventListener('click', loadMatchHistory);
+socket.on('matchArchived', ({ matchNumber }) => { toast(`Đã lưu kết quả trận ${matchNumber}`); loadMatchHistory(); });
 $('#clearGoalStats').addEventListener('click', async () => {
   if (!confirm('Xóa toàn bộ lịch sử bàn thắng và thống kê trận hiện tại? Thao tác này không thể hoàn tác.')) return;
   try {
@@ -443,3 +487,4 @@ $('#presetSelect').addEventListener('change', event => {
 loadPresets();
 loadGoalStats();
 loadPlayerRosters();
+loadMatchHistory();

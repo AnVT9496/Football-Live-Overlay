@@ -17,3 +17,10 @@ pnpm-debug.log*
 .AppleDouble
 .LSOverride
 
+
+# Local runtime data (rosters, presets, goal history, uploaded media)
+data/*.json
+data/*.tmp
+data/*.bak
+public/uploads/*
+!public/uploads/.gitkeep

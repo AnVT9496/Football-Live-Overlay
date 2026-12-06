@@ -69,6 +69,8 @@
     <section class="panel goal-stats-panel"><div class="section-title"><div><p class="eyebrow">PLAYER STATS • LIVE MATCH</p><h2>Thống kê trận hiện tại <span id="statsMatchNumber"></span></h2></div><button class="button" id="refreshGoalStats">Làm mới</button></div><div id="goalStatsList" class="goal-stats-list"><p class="hint">Chưa có bàn thắng trong trận này.</p></div></section>
 
     <section class="panel goal-history-panel"><div class="section-title"><div><p class="eyebrow">PLAYER ARCHIVE</p><h2>Lịch sử bàn thắng các trận</h2></div><button class="button danger" id="clearGoalStats">Xóa toàn bộ thống kê</button></div><p class="hint">Lịch sử tích lũy được lưu qua các trận. Nút xóa sẽ xóa lịch sử và thống kê trận hiện tại.</p><div id="goalHistoryList" class="goal-stats-list"><p class="hint">Chưa có dữ liệu lịch sử.</p></div></section>
+
+    <section class="panel match-history-panel"><div class="section-title"><div><p class="eyebrow">MATCH ARCHIVE</p><h2>Kết quả các trận đã đấu</h2></div><button class="button" id="refreshMatches">Làm mới</button></div><p class="hint">Trận được lưu tự động vào data/matches.json khi bấm "Trận mới".</p><div id="matchHistoryList" class="match-history-list"><p class="hint">Chưa có trận nào được lưu.</p></div></section>
   </main>
   <div id="toast" role="status"></div>
   <script src="/socket.io/socket.io.js"></script>
